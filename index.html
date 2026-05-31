@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Дикий Юг — Меню по QR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Шрифт IntrospectC — если файл доступен, иначе fallback */
+        @font-face {
+            font-family: 'IntrospectC';
+            src: url('IntrospectC.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        body {
+            font-family: 'IntrospectC', 'Inter', sans-serif;
+            background: #fef7ed;  /* мягкий тёплый фон, приятный для глаз в заведении */
+            color: #2c2418;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* Главный контейнер — только меню, без шапки навигации */
+        .qr-menu-container {
+            max-width: 1000px;
+            width: 92%;
+            margin: 0 auto;
+            padding: 1.2rem 0.5rem 2rem;
+        }
+
+        /* Шапка заведения (только лого + название) */
+        .restaurant-header {
+            text-align: center;
+            margin-bottom: 1.8rem;
+            padding: 0.6rem 0 0.8rem;
+            border-bottom: 2px solid #d4af37;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .logo-qr {
+            max-width: 100px;
+            width: auto;
+            margin-bottom: 0.4rem;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.1));
+        }
+        .restaurant-header h1 {
+            font-size: 2rem;
+            color: #b87c2e;
+            letter-spacing: 1px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+        .restaurant-sub {
+            color: #7a6548;
+            font-size: 0.75rem;
+            margin-top: 0.2rem;
+            font-weight: 400;
+        }
+
+        /* Карточки категорий — единый стиль для всех блоков */
+        .category {
+            background: rgba(255, 252, 245, 0.98);
+            border-radius: 28px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            transition: all 0.1s ease;
+        }
+        .category h2 {
+            font-size: 1.55rem;
+            margin-bottom: 1rem;
+            border-left: 5px solid #d4af37;
+            padding-left: 14px;
+            color: #a5722c;
+            font-weight: 700;
+        }
+
+        /* Единая сетка позиций для всех категорий */
+        .items-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            padding: 0.7rem 0;
+            border-bottom: 1px dashed rgba(184, 124, 46, 0.2);
+        }
+        .item-info {
+            flex: 2;
+            min-width: 170px;
+        }
+        .item-name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #2c2418;
+        }
+        .item-desc {
+            font-size: 0.73rem;
+            color: #8b7355;
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+        .price-volume {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-shrink: 0;
+            background: rgba(212, 175, 55, 0.12);
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+        }
+        .item-price {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #b87c2e;
+        }
+        .volume {
+            font-size: 0.73rem;
+            color: #6e5c44;
+            font-weight: 500;
+        }
+
+        /* Стиль для вложенных заголовков внутри категории (Знакомая классика / Дикие позиции / Предисловие) */
+        .category .inner-section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #b87c2e;
+            margin-top: 1.2rem;
+            margin-bottom: 0.8rem;
+            padding-left: 8px;
+            border-left: 3px solid #d4af37;
+        }
+        .predislovie-full {
+            background: #fef2e0;
+            padding: 0.9rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: #5f4a2e;
+            margin: 0.8rem 0 1rem;
+            border-left: 4px solid #d4af37;
+            font-style: normal;
+        }
+        /* Универсальный класс для позиций без цен (как в диких миксах) — сохраняем единую стилистику */
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            padding: 0.7rem 0;
+            border-bottom: 1px dashed rgba(184, 124, 46, 0.2);
+        }
+        .item .item-info {
+            flex: 1;
+        }
+        /* Если у элемента нет блока price-volume, делаем отступ для ровности */
+        .item:not(:has(.price-volume)) .item-info {
+            margin-right: 0;
+        }
+
+        /* Нижняя часть: только самая необходимая информация + политика */
+        .qr-footer {
+            text-align: center;
+            padding: 1.2rem 0.8rem;
+            margin-top: 1.8rem;
+            font-size: 0.7rem;
+            color: #8a7456;
+            border-top: 1px solid rgba(184, 124, 46, 0.25);
+            background: transparent;
+        }
+        .privacy-link-qr {
+            color: #b87c2e;
+            text-decoration: none;
+            border-bottom: 1px dotted #d4af37;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+        .privacy-link-qr:hover {
+            color: #d4af37;
+        }
+
+        /* Модальное окно политики (минималистичное, только суть) */
+        .privacy-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.94);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+        }
+        .privacy-modal-content {
+            background: #1e1e1e;
+            padding: 1.5rem;
+            border-radius: 28px;
+            width: 86%;
+            max-width: 460px;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #f0efe7;
+            border: 1px solid #d4af37;
+            position: relative;
+            font-family: 'Inter', sans-serif;
+        }
+        .privacy-modal-content h3 {
+            color: #d4af37;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-size: 1.3rem;
+        }
+        .close-privacy {
+            position: absolute;
+            top: 12px;
+            right: 18px;
+            font-size: 26px;
+            cursor: pointer;
+            color: #aaa;
+            transition: 0.2s;
+        }
+        .close-privacy:hover {
+            color: #d4af37;
+        }
+        .privacy-modal-content p {
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .privacy-modal-content a {
+            color: #d4af37;
+            text-decoration: none;
+        }
+
+        /* Адаптация под совсем узкие экраны */
+        @media (max-width: 550px) {
+            .qr-menu-container {
+                width: 94%;
+                padding: 1rem 0.3rem 1.5rem;
+            }
+            .restaurant-header h1 {
+                font-size: 1.7rem;
+            }
+            .category {
+                padding: 0.8rem 1rem;
+            }
+            .category h2 {
+                font-size: 1.35rem;
+            }
+            .menu-item {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0.4rem;
+            }
+            .item-info {
+                min-width: 0;
+                flex: 1;
+            }
+            .item-name {
+                font-size: 0.9rem;
+            }
+            .price-volume {
+                padding: 0.1rem 0.6rem;
+                gap: 6px;
+            }
+            .item-price {
+                font-size: 0.9rem;
+            }
+            .volume {
+                font-size: 0.65rem;
+            }
+            .item {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+            }
+        }
+
+        /* Убираем выделение у интерактивных элементов, только для QR */
+        .privacy-link-qr {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Специально для блоков без цен (Дикие миксы) — добавляем лёгкий визуальный акцент */
+        .category .item .item-name {
+            font-weight: 700;
+        }
+        /* Восстановление вертикального ритма: убираем лишние margin-top у h2 в категориях, оставляем единообразие */
+        .category h2:not(:first-of-type) {
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="qr-menu-container">
+    <!-- Шапка заведения: логотип и название (без меню-ссылок) -->
+    <div class="restaurant-header">
+        <img class="logo-qr" src="IMG_3911.png" alt="Дикий Юг логотип">
+        <h1>Меню</h1>
+    </div>
+
+    <!-- ========== КАТЕГОРИИ МЕНЮ ========== -->
+    <!-- Цены на кальяны (исправлена вложенность items-grid, все позиции внутри одной сетки) -->
+    <div class="category">
+        <h2>Кальяны</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Классическая чаша</div>
+                    <div class="item-desc">До 17:00</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">1 200 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Классическая чаша</div>
+                    <div class="item-desc">После 17:00</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">1 500 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Премиальная чаша</div>
+                    <div class="item-desc">Авторская сборка</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">2 000 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">На фруктовой чаше</div>
+                    <div class="item-desc">До 17:00</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">1 500 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">На фруктовой чаше</div>
+                    <div class="item-desc">После 17:00</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">1 850 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Дикие миксы</div>
+                    <div class="item-desc">Авторская сборка</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">2 000 ₽</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ДИКИЕ МИКСЫ (полностью унифицированная структура) -->
+    <div class="category">
+        <h2>Дикие миксы</h2>
+
+        <div class="inner-section-title">Знакомая классика</div>
+        <div class="items-grid">
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Отпускник</div>
+                    <div class="item-desc">Нежное сочетание тропических фруктов: персик, манго, маракуйя, чизкейк/масло</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Уверенный южанин</div>
+                    <div class="item-desc">Фруктовый сбор с добавлением крепкой линейки грейпфрута</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Смесь шамана</div>
+                    <div class="item-desc">Травянистые вкусы, холодок, мята</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="inner-section-title" style="margin-top: 1.5rem;">Дикие позиции</div>
+
+        <div class="inner-section-title" style="font-size: 1.1rem; margin-bottom: 0.5rem;">Предисловие</div>
+        <div class="predislovie-full">
+            На Диком Юге еда и напитки всегда были частью одного целого. Степные травы, копчёное мясо на костре, свежий хлеб из печи и терпкие настои — всё это смешивалось в ритме кочевой жизни. Выбирайте свой — и почувствуйте вкус настоящего Дикого Юга.
+        </div>
+
+        <div class="items-grid">
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Дикий аперитив</div>
+                    <div class="item-desc">Гиннес, оливка, вишня</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Походный ланч</div>
+                    <div class="item-desc">Томагавк, томатное гозе</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Десерт для путника</div>
+                    <div class="item-desc">Сыр, банан, манго</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Бранч в салуне</div>
+                    <div class="item-desc">Сыр, томат, салями</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Дикий пир</div>
+                    <div class="item-desc">Виски, оливка</div>
+                </div>
+            </div>
+            <div class="item">
+                <div class="item-info">
+                    <div class="item-name">Ковбойский кофе</div>
+                    <div class="item-desc">Кофе, корица, кокосовые сливки</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Чай / Дикий чай -->
+    <div class="category">
+        <h2>Дикий чай</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Сенча, Ассам, Молочный улун, Гибискус</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">350 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Дикие шишки</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">450 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Дикий чай</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">650 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Мёд, лимон, мята</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">50 ₽</span>
+                    <span class="volume"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Коктейли -->
+    <div class="category">
+        <h2>Коктейли</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Молочный коктейль</div>
+                    <div class="item-desc">Мороженое + молоко + чокопай / oreo</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">450 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Дикий молочник</div>
+                    <div class="item-desc">Протеиновый молочный коктейль</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">450 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Прохладительные напитки -->
+    <div class="category">
+        <h2>Прохладительные напитки</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Кола classic</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">150 ₽</span>
+                    <span class="volume">0.3 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Кола zero</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">150 ₽</span>
+                    <span class="volume">0.3 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Добрый апельсин</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">150 ₽</span>
+                    <span class="volume">0.3 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Биттер лимон</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">150 ₽</span>
+                    <span class="volume">0.33 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Бёрн Оригинал</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">170 ₽</span>
+                    <span class="volume">0.45 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Вода (газ/негаз)</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">50 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Пиво&Сидр (восстановлена корректная сетка) -->
+    <div class="category">
+        <h2>Пиво&Сидр</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Дальняя дача(сухой/полусладкий)</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">320 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Смородиновые истории</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">300 ₽</span>
+                    <span class="volume">0.45 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Морт Сюбите</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">400 ₽</span>
+                    <span class="volume">0.25 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Циндао Премиум</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">300 ₽</span>
+                    <span class="volume">0.33 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Радебергер Пилснер</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">300 ₽</span>
+                    <span class="volume">0.33 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Будвайзер Будвар(темное)</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">400 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Будвайзер Будвар(светлое)</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">400 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Бланш Де Брюссель</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">450 ₽</span>
+                    <span class="volume">0.33 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Клаусталер Ориджинал(б/а)</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">300 ₽</span>
+                    <span class="volume">0.5 л</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Корона Экстра</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">350 ₽</span>
+                    <span class="volume">0.33 л</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Снеки -->
+    <div class="category">
+        <h2>Снеки</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Суджук</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">250 ₽</span>
+                    <span class="volume">50 г</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Арахис соленый</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">150 ₽</span>
+                    <span class="volume">65 г</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Фисташки</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">300 ₽</span>
+                    <span class="volume">90 г</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Курица сушеная</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">250 ₽</span>
+                    <span class="volume">25 г</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Говядина сушеная</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">250 ₽</span>
+                    <span class="volume">25 г</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Оленина сушеная</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">250 ₽</span>
+                    <span class="volume">25 г</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Штрафы и выплаты за повреждение -->
+    <div class="category">
+        <h2>Штрафы и выплаты за повреждение</h2>
+        <div class="items-grid">
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Чаша</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">1 000 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Колба</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">1 500 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Колба дизайнерская</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">5 000 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Комплектующие кальяна</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">8 000 ₽</span>
+                </div>
+            </div>
+            <div class="menu-item">
+                <div class="item-info">
+                    <div class="item-name">Посуда</div>
+                </div>
+                <div class="price-volume">
+                    <span class="item-price">500 ₽</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Минимальный футер: только копирайт и ссылка на политику -->
+    <div class="qr-footer">
+        <p>© 2026 Дикий Юг. Все права защищены. | <span class="privacy-link-qr" id="privacyLinkQR">Политика конфиденциальности</span></p>
+    </div>
+</div>
+
+<!-- Модальное окно политики конфиденциальности (краткое, по закону) -->
+<div id="privacyModalQR" class="privacy-modal">
+    <div class="privacy-modal-content">
+        <span class="close-privacy" id="closeModalBtn">&times;</span>
+        <h3>Политика конфиденциальности</h3>
+        <p>При бронировании столика через форму на основном сайте мы собираем ваше имя, номер телефона, дату и время бронирования, количество гостей. Данные используются только для подтверждения бронирования и связи с вами. Мы не передаём данные третьим лицам. По вопросам обработки данных: <a href="tel:+79182073111">+7 (918) 207-31-11</a></p>
+        <p style="margin-top:1rem; font-size:0.75rem;">Дата обновления: 01.05.2026</p>
+        <p style="margin-top:0.8rem; font-size:0.7rem; text-align:center;">Данное меню предназначено для гостей ресторана "Дикий Юг".</p>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const modal = document.getElementById('privacyModalQR');
+        const privacyLink = document.getElementById('privacyLinkQR');
+        const closeSpan = document.getElementById('closeModalBtn');
+
+        if (privacyLink && modal) {
+            privacyLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                modal.style.display = 'flex';
+            });
+        }
+
+        if (closeSpan && modal) {
+            closeSpan.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+        }
+
+        if (modal) {
+            window.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+            const modalContent = modal.querySelector('.privacy-modal-content');
+            if (modalContent) {
+                modalContent.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+            }
+        }
+    })();
+</script>
+</body>
+</html>
